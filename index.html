@@ -22,16 +22,56 @@
      player/knocker cards, etc). */
   [hidden]:not([hidden="until-found"]){ display:none !important; }
 
-  .sidebar{
+  /* ---------- Home landing screen ---------- */
+  .home-view{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:#0B0C10; padding:24px; box-sizing:border-box;
+    font-family:"Libre Franklin", ui-sans-serif, system-ui, sans-serif;
+  }
+  .home-card{ display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .home-logo{
+    width:120px; height:120px; flex-shrink:0; margin-bottom:18px;
+    border-radius:26px; border:3px solid #DDAE57; background:#fff; padding:6px;
+    object-fit:contain; box-shadow:0 12px 30px rgba(0,0,0,.5);
+  }
+  .home-title{ color:#ECEDF0; font-family:"Fraunces", Georgia, serif; font-weight:600; font-size:2rem; }
+  .home-subtitle{ color:#8B8F9C; font-size:0.78rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; margin:6px 0 30px; }
+  .home-actions{ display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .home-btn{
+    appearance:none; border:2px solid #DDAE57; background:transparent; color:#ECEDF0;
+    font-family:inherit; font-weight:700; font-size:1.05rem;
+    padding:18px 38px; border-radius:14px; cursor:pointer; min-width:160px;
+    transition: background .15s, color .15s;
+  }
+  .home-btn:hover{ background:#DDAE57; color:#2A1A08; }
+  .home-btn:focus-visible{ outline:2px solid #DDAE57; outline-offset:3px; }
+
+  /* ---------- Hamburger + slide-out drawer nav ---------- */
+  .hamburger-btn{
+    appearance:none; position:fixed; top:14px; left:16px; z-index:40;
+    width:44px; height:44px; border-radius:10px;
+    background:#1E2028; border:1px solid #2C2F3A; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  }
+  .hamburger-btn span{ display:block; width:20px; height:2px; background:#ECEDF0; border-radius:1px; }
+  .hamburger-btn:hover{ background:#242733; }
+  .hamburger-btn:focus-visible{ outline:2px solid #DDAE57; outline-offset:2px; }
+
+  .drawer-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:199; }
+  .drawer-backdrop[hidden]{ display:none; }
+
+  .drawer{
     box-sizing:border-box;
     position:fixed; left:0; top:0; bottom:0; width:220px; z-index:200;
     background:#0B0C10; border-right:1px solid #2C2F3A;
     display:flex; flex-direction:column; gap:28px;
     padding:24px 16px; overflow-y:auto;
     font-family:"Libre Franklin", ui-sans-serif, system-ui, sans-serif;
+    transform:translateX(-100%); transition:transform .2s ease;
   }
-  .sidebar *{ box-sizing:border-box; }
-  .sidebar-brand{ display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+  .drawer *{ box-sizing:border-box; }
+  .drawer.open{ transform:translateX(0); }
+  .sidebar-brand{ display:flex; flex-direction:column; align-items:flex-start; gap:10px; cursor:pointer; }
   .sidebar-logo{
     width:56px; height:56px; flex-shrink:0;
     border-radius:14px; border:2px solid #DDAE57; background:#fff; padding:3px;
@@ -50,21 +90,7 @@
   .sidebar-nav-btn.active{ background:#DDAE57; color:#2A1A08; }
   .sidebar-nav-btn:focus-visible{ outline:2px solid #DDAE57; outline-offset:2px; }
 
-  .main-content{ margin-left:220px; min-height:100vh; }
-
-  @media (max-width: 768px){
-    .sidebar{
-      position:sticky; left:auto; top:0; bottom:auto; width:auto; height:auto;
-      flex-direction:row; align-items:center; gap:14px; padding:10px 16px;
-      overflow:visible; border-right:none; border-bottom:1px solid #2C2F3A;
-    }
-    .sidebar-brand{ flex-direction:row; align-items:center; gap:10px; }
-    .sidebar-logo{ width:36px; height:36px; border-radius:9px; }
-    .sidebar-subtitle{ display:none; }
-    .sidebar-nav{ flex-direction:row; gap:8px; margin-left:auto; }
-    .sidebar-nav-btn{ padding:8px 14px; border:1px solid #2C2F3A; border-radius:7px; }
-    .main-content{ margin-left:0; }
-  }
+  .main-content{ min-height:100vh; }
 
   .view-checkin{
     --paper:#15171D; --ink:#ECEDF0; --rail:#1E2028; --muted:#8B8F9C; --line:#2C2F3A;
@@ -86,7 +112,7 @@
   .view-checkin button{ font-family:inherit; }
   .view-checkin button:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
 
-  .page-header{ padding:24px clamp(16px,4vw,36px) 0; }
+  .page-header{ padding:76px clamp(16px,4vw,36px) 0; }
   .page-label{ margin:0 0 14px; font-family:"Libre Franklin", sans-serif; font-weight:700; font-size:0.95rem; letter-spacing:.08em; text-transform:uppercase; color:#8B8F9C; }
   .view-checkin .page-label{ max-width:calc(440px + 36px + 510px); margin-left:auto; margin-right:auto; }
 
@@ -238,8 +264,25 @@
 </head>
 <body>
 
-<nav class="sidebar">
-  <div class="sidebar-brand">
+<div class="home-view" id="view-home">
+  <div class="home-card">
+    <img src="ocpc-logo.png" alt="OCPC — Over Committed Poker Club logo" class="home-logo">
+    <div class="home-title">OCPC</div>
+    <div class="home-subtitle">Club Dashboard</div>
+    <div class="home-actions">
+      <button type="button" class="home-btn" id="home-btn-checkin" data-tab="checkin">Check-In</button>
+      <button type="button" class="home-btn" id="home-btn-tourney" data-tab="tourney">Tournament</button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="hamburger-btn" class="hamburger-btn" aria-label="Open navigation" hidden>
+  <span></span><span></span><span></span>
+</button>
+
+<div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+<nav id="drawer" class="drawer">
+  <div class="sidebar-brand" id="drawer-home-link" role="button" tabindex="0" aria-label="Back to home">
     <img src="ocpc-logo.png" alt="OCPC — Over Committed Poker Club logo" class="sidebar-logo">
     <div>
       <div class="sidebar-title">OCPC</div>
@@ -247,13 +290,13 @@
     </div>
   </div>
   <div class="sidebar-nav">
-    <button type="button" class="sidebar-nav-btn active" id="tab-btn-checkin" data-tab="checkin">Check-In</button>
+    <button type="button" class="sidebar-nav-btn" id="tab-btn-checkin" data-tab="checkin">Check-In</button>
     <button type="button" class="sidebar-nav-btn" id="tab-btn-tourney" data-tab="tourney">Tournament</button>
   </div>
 </nav>
 
-<div class="main-content">
-<div class="view-checkin" id="view-checkin">
+<div class="main-content" id="main-content">
+<div class="view-checkin" id="view-checkin" hidden>
 <div class="page-header">
   <h1 class="page-label">Check-In</h1>
   <div class="header-bottom">
@@ -1812,29 +1855,56 @@
 
 <script>
 (function(){
+  const homeView = document.getElementById("view-home");
   const checkinView = document.getElementById("view-checkin");
   const tourneyView = document.getElementById("view-tourney");
   const btnCheckin = document.getElementById("tab-btn-checkin");
   const btnTourney = document.getElementById("tab-btn-tourney");
+  const homeBtnCheckin = document.getElementById("home-btn-checkin");
+  const homeBtnTourney = document.getElementById("home-btn-tourney");
+  const hamburgerBtn = document.getElementById("hamburger-btn");
+  const drawer = document.getElementById("drawer");
+  const drawerBackdrop = document.getElementById("drawer-backdrop");
+  const drawerHomeLink = document.getElementById("drawer-home-link");
 
-  function showTab(name){
-    const isCheckin = name === "checkin";
-    checkinView.hidden = !isCheckin;
-    tourneyView.hidden = isCheckin;
-    btnCheckin.classList.toggle("active", isCheckin);
-    btnTourney.classList.toggle("active", !isCheckin);
-    try{ localStorage.setItem("ocpcActiveTab", name); }catch(e){}
+  function closeDrawer(){
+    drawer.classList.remove("open");
+    drawerBackdrop.hidden = true;
+  }
+  function openDrawer(){
+    drawerBackdrop.hidden = false;
+    drawer.classList.add("open");
   }
 
-  btnCheckin.addEventListener("click", ()=> showTab("checkin"));
-  btnTourney.addEventListener("click", ()=> showTab("tourney"));
+  function showScreen(name){
+    const isHome = name === "home";
+    const isCheckin = name === "checkin";
+    const isTourney = name === "tourney";
+    homeView.hidden = !isHome;
+    checkinView.hidden = !isCheckin;
+    tourneyView.hidden = !isTourney;
+    hamburgerBtn.hidden = isHome;
+    btnCheckin.classList.toggle("active", isCheckin);
+    btnTourney.classList.toggle("active", isTourney);
+    closeDrawer();
+  }
 
-  let initialTab = "checkin";
-  try{
-    const saved = localStorage.getItem("ocpcActiveTab");
-    if(saved === "tourney") initialTab = "tourney";
-  }catch(e){}
-  showTab(initialTab);
+  homeBtnCheckin.addEventListener("click", ()=> showScreen("checkin"));
+  homeBtnTourney.addEventListener("click", ()=> showScreen("tourney"));
+  btnCheckin.addEventListener("click", ()=> showScreen("checkin"));
+  btnTourney.addEventListener("click", ()=> showScreen("tourney"));
+
+  hamburgerBtn.addEventListener("click", openDrawer);
+  drawerBackdrop.addEventListener("click", closeDrawer);
+  drawerHomeLink.addEventListener("click", ()=> showScreen("home"));
+  drawerHomeLink.addEventListener("keydown", (e)=>{
+    if(e.key==="Enter" || e.key===" "){ e.preventDefault(); showScreen("home"); }
+  });
+  document.addEventListener("keydown", (e)=>{
+    if(e.key==="Escape" && drawer.classList.contains("open")) closeDrawer();
+  });
+
+  showScreen("home");
 })();
 </script>
 

@@ -16,6 +16,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Libre+Franklin:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
   html, body{ margin:0; padding:0; background:#0B0C10; }
+  /* Claude Artifacts silently injects this globally; ported standalone,
+     it has to be explicit so any [hidden] element actually disappears
+     regardless of what display its own class sets (overlays, filtered
+     player/knocker cards, etc). */
+  [hidden]:not([hidden="until-found"]){ display:none !important; }
 
   .sidebar{
     box-sizing:border-box;

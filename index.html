@@ -1790,16 +1790,20 @@
     canvas.hidden = false;
     canvas.width = innerWidth; canvas.height = innerHeight;
     var ctx = canvas.getContext("2d");
-    var colors = ["#DDAE57","#E2525F","#ECEDF0","#5FB98C","#8B8F9C"];
+    var SUITS = ["♠","♥","♦","♣"]; // spade, heart, diamond, club
+    function suitColor(suit){
+      return (suit === "♥" || suit === "♦") ? "#E2525F" : "#ECEDF0";
+    }
     var pieces = [];
-    var COUNT = 160;
+    var COUNT = 110;
     function spawn(p, initial){
       p.x = Math.random()*canvas.width;
-      p.y = initial ? Math.random()*canvas.height : -20 - Math.random()*80;
-      p.w = 6+Math.random()*6; p.h = 8+Math.random()*8;
-      p.vy = 2+Math.random()*2.5; p.vx = -1.2+Math.random()*2.4;
-      p.rot = Math.random()*Math.PI; p.vr = -0.2+Math.random()*0.4;
-      p.color = colors[(Math.random()*colors.length)|0];
+      p.y = initial ? Math.random()*canvas.height : -30 - Math.random()*100;
+      p.size = 16+Math.random()*14;
+      p.vy = 1.6+Math.random()*2.2; p.vx = -1.2+Math.random()*2.4;
+      p.rot = Math.random()*Math.PI; p.vr = -0.25+Math.random()*0.5;
+      p.suit = SUITS[(Math.random()*SUITS.length)|0];
+      p.color = suitColor(p.suit);
     }
     for(var i=0;i<COUNT;i++){ var p={}; spawn(p, true); pieces.push(p); }
 
@@ -1815,12 +1819,15 @@
       ctx.clearRect(0,0,canvas.width,canvas.height);
       pieces.forEach(function(pc){
         pc.x += pc.vx; pc.y += pc.vy; pc.rot += pc.vr;
-        if(pc.y > canvas.height + 20) spawn(pc, false);
+        if(pc.y > canvas.height + 30) spawn(pc, false);
         ctx.save();
         ctx.translate(pc.x, pc.y);
         ctx.rotate(pc.rot);
         ctx.fillStyle = pc.color;
-        ctx.fillRect(-pc.w/2, -pc.h/2, pc.w, pc.h);
+        ctx.font = pc.size + "px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pc.suit, 0, 0);
         ctx.restore();
       });
       confettiRaf = requestAnimationFrame(frame);

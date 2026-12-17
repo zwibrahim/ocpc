@@ -90,7 +90,9 @@
   .sidebar-nav-btn.active{ background:#DDAE57; color:#2A1A08; }
   .sidebar-nav-btn:focus-visible{ outline:2px solid #DDAE57; outline-offset:2px; }
 
-  .main-content{ min-height:100vh; }
+  /* no sizing here — .view-checkin/.view-tourney each set their own
+     min-height:100vh, and .main-content must stay height:auto so it
+     collapses to nothing while both are hidden (home screen). */
 
   .view-checkin{
     --paper:#15171D; --ink:#ECEDF0; --rail:#1E2028; --muted:#8B8F9C; --line:#2C2F3A;

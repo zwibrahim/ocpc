@@ -864,7 +864,7 @@
 
   .player-grid{
     display:flex; flex-direction:column; gap:8px; padding:0 18px 20px;
-    max-height:620px; overflow-y:auto;
+    max-height:max(620px, calc(100vh - 389px)); overflow-y:auto;
   }
   .player-card{
     position:relative; background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
@@ -952,7 +952,7 @@
   .pts-edit{ width:52px; border:1px solid var(--line); border-radius:6px; padding:2px 5px; font:inherit; background:var(--surface); color:var(--ink); }
   .edit-pencil{ background:none; border:none; cursor:pointer; color:var(--ink-dim); font-size:11px; margin-left:6px; opacity:.6; }
   .edit-pencil:hover{ opacity:1; }
-  .scroll-wrap{ overflow:visible; }
+  .scroll-wrap{ max-height:max(717px, calc(100vh - 292px)); overflow-y:auto; }
 
   /* ---------- Full-page final standings ---------- */
   .standings-overlay{
@@ -1156,7 +1156,7 @@
         <h2>&#127919; Season Leaderboard</h2>
         <span class="count">entering T12</span>
       </div>
-      <p class="panel-sub">Top 10 shown here, updating live as this tournament's results come in.</p>
+      <p class="panel-sub">Scroll for the full field, updating live as this tournament's results come in.</p>
       <div class="scroll-wrap">
         <table class="lb-table">
           <thead><tr><th>#</th><th>Player</th><th style="text-align:right">Points</th></tr></thead>
@@ -1591,7 +1591,7 @@
   }
 
   function renderLeaderboard(){
-    buildStandingsRows(document.getElementById("lbBody"), true, 10);
+    buildStandingsRows(document.getElementById("lbBody"), true);
     if(!document.getElementById("standingsOverlay").hidden){
       buildStandingsRows(document.getElementById("standingsBody"), false);
     }

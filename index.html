@@ -431,6 +431,9 @@
     }
     saveStore(store);
     render();
+    // Keep the Tournament tab's roster in sync: removing someone here means
+    // they're not at the event tonight, same as withdrawing them there.
+    if(player && window.OCPC_TOURNEY && window.OCPC_TOURNEY.withdrawByName) window.OCPC_TOURNEY.withdrawByName(player.full);
   }
 
   function dealerTableFor(fullName){
@@ -532,6 +535,9 @@
     document.getElementById("search-input").value = "";
     saveStore(store);
     render();
+    // Keep the Tournament tab's roster in sync: a new check-in is a new
+    // player entering tonight's event, so add them there too if missing.
+    if(window.OCPC_TOURNEY && window.OCPC_TOURNEY.ensurePlayer) window.OCPC_TOURNEY.ensurePlayer(name);
     return "added";
   }
 
@@ -719,6 +725,35 @@
   document.addEventListener("keydown", (e)=>{
     if(e.key==="Escape" && !shuffleOverlay.hidden) hideShuffleOverlay();
   });
+
+  // Exposed so the Tournament tab's script (loaded below) can keep this
+  // tab's roster in sync without the two tabs sharing any storage.
+  window.OCPC_CHECKIN = {
+    ensurePlayer(fullName){
+      fullName = (fullName||"").trim().replace(/\s+/g," ");
+      if(!fullName) return;
+      const exists = Object.values(store.players).some(p=> p.full.toLowerCase()===fullName.toLowerCase());
+      if(exists) return;
+      const id = "p-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now()+"-"+Math.random());
+      const parts = fullName.split(" ");
+      const last = parts.length>1 ? parts[parts.length-1] : "";
+      const first = parts.length>1 ? parts.slice(0,-1).join(" ") : parts[0];
+      store.players[id] = { id, first, last, full:fullName, status:"waiting", table:null, seat:null, ts:null };
+      saveStore(store);
+      render();
+    },
+    removePlayerByName(fullName){
+      fullName = (fullName||"").trim();
+      if(!fullName) return;
+      const target = Object.values(store.players).find(p=> p.full.toLowerCase()===fullName.toLowerCase());
+      if(!target) return;
+      delete store.players[target.id];
+      if(!store.removedIds.includes(target.id)) store.removedIds.push(target.id);
+      TABLES.forEach(t=>{ if(store.dealers[t]===target.full) store.dealers[t] = ""; });
+      saveStore(store);
+      render();
+    }
+  };
 
   render();
 })();
@@ -1721,6 +1756,9 @@
     persist();
     render();
     showToast(p.name + " withdrawn — undo available above");
+    // Keep the Check-In tab in sync: withdrawn from the tournament means
+    // they're not at the event tonight, so take them off that list too.
+    if(window.OCPC_CHECKIN && window.OCPC_CHECKIN.removePlayerByName) window.OCPC_CHECKIN.removePlayerByName(p.name);
   }
 
   function addPlayer(){
@@ -1732,6 +1770,9 @@
     input.value = "";
     persist();
     render();
+    // Keep the Check-In tab in sync: a late registrant here should also
+    // show up on the check-in list if they aren't already there.
+    if(window.OCPC_CHECKIN && window.OCPC_CHECKIN.ensurePlayer) window.OCPC_CHECKIN.ensurePlayer(name);
   }
 
   function openResetModal(){
@@ -1857,6 +1898,41 @@
     openStandings();
   });
   document.getElementById("standingsClose").addEventListener("click", closeStandings);
+
+  // Exposed so the Check-In tab's script (loaded above) can keep this
+  // tab's roster in sync without the two tabs sharing any storage.
+  window.OCPC_TOURNEY = {
+    ensurePlayer(fullName){
+      fullName = (fullName||"").trim().replace(/\s+/g," ");
+      if(!fullName) return;
+      var existing = state.players.filter(function(p){ return p.name.toLowerCase()===fullName.toLowerCase(); })[0];
+      if(existing){
+        // Someone who sat out earlier in the season and shows up tonight
+        // should be reactivated, not silently ignored.
+        if(existing.status==="withdrawn"){
+          existing.status = "active";
+          persist();
+          render();
+        }
+        return;
+      }
+      var id = "p"+Date.now()+Math.floor(Math.random()*1000);
+      state.players.push({ id:id, name:fullName, origPoints:0, origTournaments:0, status:"active", place:null, pointsEarned:0, ko:0, outBy:null });
+      persist();
+      render();
+    },
+    withdrawByName(fullName){
+      fullName = (fullName||"").trim();
+      if(!fullName) return;
+      var p = state.players.filter(function(pp){ return pp.name.toLowerCase()===fullName.toLowerCase(); })[0];
+      if(!p) return;
+      if(p.status==="withdrawn" || p.status==="out" || p.status==="champion") return;
+      p.status = "withdrawn";
+      history.push({ type:"withdraw", playerId:p.id });
+      persist();
+      render();
+    }
+  };
 
   init();
 })();

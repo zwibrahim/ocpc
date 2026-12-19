@@ -100,6 +100,7 @@
     --tbl-red:#E2525F; --tbl-red-bg:#3A1820; --felt-red:#8C1F2C;
     --tbl-black:#9BA1AC; --tbl-black-bg:#1C1D22; --felt-black:#2A2A2F;
     --tbl-blue:#74A8E0; --tbl-blue-bg:#16202E; --felt-blue:#1D4066;
+    --tbl-green:#5FB98C; --tbl-green-bg:#16291F; --felt-green:#1C5E3E;
 
     margin:0; min-height:100vh; color:var(--ink);
     background-color:var(--paper);
@@ -179,6 +180,7 @@
   .seat-toggle.red{ background:var(--tbl-red-bg); color:var(--tbl-red); border-color:var(--tbl-red); }
   .seat-toggle.black{ background:var(--tbl-black-bg); color:var(--tbl-black); border-color:var(--tbl-black); }
   .seat-toggle.blue{ background:var(--tbl-blue-bg); color:var(--tbl-blue); border-color:var(--tbl-blue); }
+  .seat-toggle.green{ background:var(--tbl-green-bg); color:var(--tbl-green); border-color:var(--tbl-green); }
 
   .row-actions{ display:flex; align-items:center; gap:10px; flex-shrink:0; }
   .remove-btn{ background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:7px; width:100px; padding:10px 8px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:600; cursor:pointer; white-space:nowrap; flex-shrink:0; }
@@ -187,10 +189,27 @@
 
   .chart-wrap{ display:flex; flex-direction:column; gap:26px; align-items:center; }
   .table-panel{ width:510px; max-width:100%; border-radius:20px; border:1px solid var(--line); background:var(--rail); overflow:hidden; }
-  .table-head{ padding:16px 22px; font-family:"Fraunces", serif; font-weight:600; font-size:1.3rem; }
+  .table-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    width:100%; border:none; font:inherit; cursor:pointer; text-align:left; appearance:none;
+    padding:16px 22px; font-family:"Fraunces", serif; font-weight:600; font-size:1.3rem;
+  }
+  .table-head:hover{ filter:brightness(1.08); }
+  .table-head:focus-visible{ outline:2px solid #fff; outline-offset:-3px; }
+  .table-head .th-chev{ font-size:0.9rem; opacity:.85; font-family:inherit; }
   .table-head.red{ background:var(--tbl-red); color:#fff; }
   .table-head.black{ background:var(--tbl-black); color:#fff; }
   .table-head.blue{ background:var(--tbl-blue); color:#fff; }
+  .table-head.green{ background:var(--tbl-green); color:#fff; }
+
+  .color-picker-row{ display:flex; gap:10px; padding:12px 22px; background:var(--rail); border-bottom:1px solid var(--line); }
+  .color-swatch{ width:30px; height:30px; border-radius:50%; border:2px solid rgba(255,255,255,.25); cursor:pointer; padding:0; flex:none; transition:transform .12s; }
+  .color-swatch:hover{ transform:scale(1.08); }
+  .color-swatch.red{ background:var(--tbl-red); }
+  .color-swatch.black{ background:var(--tbl-black); }
+  .color-swatch.blue{ background:var(--tbl-blue); }
+  .color-swatch.green{ background:var(--tbl-green); }
+  .color-swatch.selected{ border-color:#fff; box-shadow:0 0 0 2px var(--rail), 0 0 0 4px rgba(255,255,255,.6); }
 
   .oval-wrap{ position:relative; width:510px; max-width:100%; height:357px; margin:0 auto; }
   .oval-cushion{ position:absolute; left:50%; top:50%; width:311px; height:209px; transform:translate(-50%,-50%); border-radius:50%; background:var(--cushion); }
@@ -198,16 +217,19 @@
   .oval-felt.red{ background:var(--felt-red); }
   .oval-felt.black{ background:var(--felt-black); }
   .oval-felt.blue{ background:var(--felt-blue); }
+  .oval-felt.green{ background:var(--felt-green); }
   .oval-felt .felt-label{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.4); font-family:"Fraunces",serif; font-weight:600; font-size:0.92rem; letter-spacing:.08em; text-transform:uppercase; }
 
   .seat-pin{ position:absolute; transform:translate(-50%,-50%); width:95px; height:58px; background:var(--rail); border:2px solid var(--line); border-radius:10px; padding:6px 7px; text-align:center; line-height:1.25; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
   .seat-pin.red{ border-color:var(--tbl-red); }
   .seat-pin.black{ border-color:var(--tbl-black); }
   .seat-pin.blue{ border-color:var(--tbl-blue); }
+  .seat-pin.green{ border-color:var(--tbl-green); }
   .seat-pin .num{ font-size:0.68rem; color:var(--muted); }
   .seat-pin.red .num{ color:var(--tbl-red); }
   .seat-pin.black .num{ color:var(--tbl-black); }
   .seat-pin.blue .num{ color:var(--tbl-blue); }
+  .seat-pin.green .num{ color:var(--tbl-green); }
   .seat-pin .occ{ font-size:0.88rem; font-weight:700; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .seat-pin.open .occ{ color:var(--muted); font-weight:500; font-style:italic; }
   .seat-pin.open .chair{ display:flex; justify-content:center; color:var(--muted); opacity:.4; }
@@ -217,6 +239,7 @@
   .seat-pin.filled.red .num{ color:var(--felt-red); }
   .seat-pin.filled.black .num{ color:var(--felt-black); }
   .seat-pin.filled.blue .num{ color:var(--felt-blue); }
+  .seat-pin.filled.green .num{ color:var(--felt-green); }
   .seat-pin.dealer{ border-color:var(--gold); }
   .seat-pin.dealer .num{ color:var(--gold); }
   .seat-pin.dealer:focus-within{ outline:2px solid var(--gold); outline-offset:2px; }
@@ -338,7 +361,11 @@
 <script>
 (function(){
   const STORE_KEY = "pokerCheckin_v2";
+  // TABLES are stable slot ids used to key seating/dealer data — they never
+  // change. The color shown for each slot is a separate, user-editable
+  // mapping (store.tableColors), picked from COLORS.
   const TABLES = ["red","black","blue"];
+  const COLORS = ["red","black","blue","green"];
   const SEATS = [2,3,4,5,6,7,8,9,10];
   const CAPACITY = TABLES.length * SEATS.length;
 
@@ -370,6 +397,8 @@
       delete raw.dealers.green;
     }
     Object.values(raw.players).forEach(p=>{ if(p.table==="green") p.table = "black"; });
+    if(!raw.tableColors) raw.tableColors = {};
+    TABLES.forEach(t=>{ if(!raw.tableColors[t]) raw.tableColors[t] = t; });
     SEED.forEach(seed=>{
       if(!raw.players[seed.id] && !raw.removedIds.includes(seed.id)){
         raw.players[seed.id] = { ...seed, status:"waiting", table:null, seat:null, ts:null };
@@ -406,8 +435,24 @@
 
   let searchQuery = "";
   let shuffleShownForThisRun = false;
+  let openColorPicker = null;
   const removeArmed = new Set();
   const removeTimers = {};
+
+  function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+  function colorFor(slotId){ return (store.tableColors && store.tableColors[slotId]) || slotId; }
+  function setTableColor(slotId, color){
+    const otherSlot = TABLES.find(t=> t!==slotId && store.tableColors[t]===color);
+    if(otherSlot){
+      const temp = store.tableColors[slotId];
+      store.tableColors[slotId] = color;
+      store.tableColors[otherSlot] = temp;
+    } else {
+      store.tableColors[slotId] = color;
+    }
+    saveStore(store);
+    render();
+  }
 
   function requestRemove(id){
     if(!store.players[id]) return;
@@ -581,9 +626,10 @@
 
     document.getElementById("counts-row").innerHTML = `
       <span><span class="mono big">${checkedIn}</span> of <span class="mono">${total}</span> checked in</span>
-      <span><span class="dot" style="background:var(--tbl-red)"></span>Red: <span class="mono">${tableOpenCount("red")}</span> open</span>
-      <span><span class="dot" style="background:var(--tbl-black)"></span>Black: <span class="mono">${tableOpenCount("black")}</span> open</span>
-      <span><span class="dot" style="background:var(--tbl-blue)"></span>Blue: <span class="mono">${tableOpenCount("blue")}</span> open</span>
+      ${TABLES.map(t=>{
+        const c = colorFor(t);
+        return `<span><span class="dot" style="background:var(--tbl-${c})"></span>${cap(c)}: <span class="mono">${tableOpenCount(t)}</span> open</span>`;
+      }).join("")}
     `;
 
     document.getElementById("banner-slot").innerHTML = full
@@ -596,19 +642,21 @@
       const removeBtn = `<button class="remove-btn ${armed?"armed":""}" data-remove="${p.id}">${armed?"Confirm?":"Remove"}</button>`;
       const dealerTable = dealerTableFor(p.full);
       if(dealerTable){
+        const c = colorFor(dealerTable);
         return `<div class="row">
           <div class="name">${p.full}</div>
           <div class="row-actions">
-            <button class="seat-toggle ${dealerTable}" data-undealer="${dealerTable}" title="Click to unassign as dealer">${dealerTable.toUpperCase()} - Dealer</button>
+            <button class="seat-toggle ${c}" data-undealer="${dealerTable}" title="Click to unassign as dealer">${c.toUpperCase()} - Dealer</button>
             ${removeBtn}
           </div>
         </div>`;
       }
       if(p.status==="seated"){
+        const c = colorFor(p.table);
         return `<div class="row">
           <div class="name">${p.full}</div>
           <div class="row-actions">
-            <button class="seat-toggle ${p.table}" data-unseat="${p.id}" title="Click to undo">${p.table.toUpperCase()} - Seat ${p.seat}</button>
+            <button class="seat-toggle ${c}" data-unseat="${p.id}" title="Click to undo">${c.toUpperCase()} - Seat ${p.seat}</button>
             ${removeBtn}
           </div>
         </div>`;
@@ -630,6 +678,7 @@
       return `left:${(x/CANVAS_W*100).toFixed(2)}%; top:${(y/CANVAS_H*100).toFixed(2)}%;`;
     }
     document.getElementById("chart-wrap").innerHTML = TABLES.map(t=>{
+      const c = colorFor(t);
       const dealerName = (store.dealers && store.dealers[t]) || "";
       const dealerElsewhere = new Set(
         TABLES.filter(tt=>tt!==t).map(tt=>store.dealers[tt]).filter(Boolean)
@@ -650,16 +699,20 @@
       SEATS.forEach((s,i)=>{
         const occ = Object.values(store.players).find(p=>p.status==="seated" && p.table===t && p.seat===s);
         const angle = 180 + (i+1)*angleStep;
-        pins.push(`<div class="seat-pin ${t} ${occ?"filled":"open"}" style="${pinPos(angle)}">
+        pins.push(`<div class="seat-pin ${c} ${occ?"filled":"open"}" style="${pinPos(angle)}">
           <div class="num">SEAT ${s}</div>
           ${occ ? `<div class="occ" title="${escapeHtml(occ.full)}">${escapeHtml(shortDisplayName(occ.full))}</div>` : `<div class="chair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></div>`}
         </div>`);
       });
+      const pickerRow = openColorPicker===t
+        ? `<div class="color-picker-row">${COLORS.map(cc=>`<button class="color-swatch ${cc} ${c===cc?"selected":""}" data-pick-color="${t}:${cc}" title="${cap(cc)}" aria-label="Set this table to ${cap(cc)}"></button>`).join("")}</div>`
+        : "";
       return `<div class="table-panel">
-        <div class="table-head ${t}">${t[0].toUpperCase()+t.slice(1)} Table</div>
+        <button class="table-head ${c}" data-table-name="${t}" title="Click to change this table's color">${cap(c)} Table <span class="th-chev">&#9662;</span></button>
+        ${pickerRow}
         <div class="oval-wrap">
           <div class="oval-cushion"></div>
-          <div class="oval-felt ${t}"><span class="felt-label">${t}</span></div>
+          <div class="oval-felt ${c}"><span class="felt-label">${c}</span></div>
           ${pins.join("")}
         </div>
       </div>`;
@@ -710,6 +763,24 @@
     }
     const rem = e.target.closest("[data-remove]");
     if(rem){ requestRemove(rem.dataset.remove); return; }
+    const tableNameBtn = e.target.closest("[data-table-name]");
+    if(tableNameBtn){
+      const t = tableNameBtn.dataset.tableName;
+      openColorPicker = (openColorPicker===t) ? null : t;
+      render();
+      return;
+    }
+    const swatch = e.target.closest("[data-pick-color]");
+    if(swatch){
+      const [slotId, color] = swatch.dataset.pickColor.split(":");
+      openColorPicker = null;
+      setTableColor(slotId, color);
+      return;
+    }
+    if(openColorPicker && !e.target.closest(".color-picker-row")){
+      openColorPicker = null;
+      render();
+    }
   });
 
   document.getElementById("reset-all-btn").addEventListener("click", resetAllSeating);

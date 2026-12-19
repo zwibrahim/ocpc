@@ -196,7 +196,14 @@
   }
   .table-head:hover{ filter:brightness(1.08); }
   .table-head:focus-visible{ outline:2px solid #fff; outline-offset:-3px; }
-  .table-head .th-chev{ font-size:0.9rem; opacity:.85; font-family:inherit; }
+  .table-head .th-chev{
+    display:inline-flex; align-items:center; justify-content:center; flex:none;
+    width:28px; height:28px; border-radius:50%;
+    background:rgba(0,0,0,.3); color:#fff; font-family:inherit;
+    font-size:1rem; line-height:1; transition: transform .15s, background .15s;
+  }
+  .table-head:hover .th-chev{ background:rgba(0,0,0,.42); }
+  .table-head.picker-open .th-chev{ transform:rotate(180deg); background:rgba(0,0,0,.48); }
   .table-head.red{ background:var(--tbl-red); color:#fff; }
   .table-head.black{ background:var(--tbl-black); color:#fff; }
   .table-head.blue{ background:var(--tbl-blue); color:#fff; }
@@ -708,7 +715,7 @@
         ? `<div class="color-picker-row">${COLORS.map(cc=>`<button class="color-swatch ${cc} ${c===cc?"selected":""}" data-pick-color="${t}:${cc}" title="${cap(cc)}" aria-label="Set this table to ${cap(cc)}"></button>`).join("")}</div>`
         : "";
       return `<div class="table-panel">
-        <button class="table-head ${c}" data-table-name="${t}" title="Click to change this table's color">${cap(c)} Table <span class="th-chev">&#9662;</span></button>
+        <button class="table-head ${c} ${openColorPicker===t?"picker-open":""}" data-table-name="${t}" title="Click to change this table's color">${cap(c)} Table <span class="th-chev">&#9662;</span></button>
         ${pickerRow}
         <div class="oval-wrap">
           <div class="oval-cushion"></div>

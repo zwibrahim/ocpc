@@ -304,6 +304,7 @@
     <div class="home-actions">
       <button type="button" class="home-btn" id="home-btn-checkin" data-tab="checkin">Check-In</button>
       <button type="button" class="home-btn" id="home-btn-tourney" data-tab="tourney">Tournament</button>
+      <button type="button" class="home-btn" id="home-btn-buyins" data-tab="buyins">Buy-Ins</button>
     </div>
   </div>
 </div>
@@ -324,6 +325,7 @@
   <div class="sidebar-nav">
     <button type="button" class="sidebar-nav-btn" id="tab-btn-checkin" data-tab="checkin">Check-In</button>
     <button type="button" class="sidebar-nav-btn" id="tab-btn-tourney" data-tab="tourney">Tournament</button>
+    <button type="button" class="sidebar-nav-btn" id="tab-btn-buyins" data-tab="buyins">Buy-Ins</button>
   </div>
 </nav>
 
@@ -576,6 +578,8 @@
     player.ts = Date.now();
     saveStore(store);
     render();
+    // Checking in is this player's first buy-in.
+    if(window.OCPC_BUYINS && window.OCPC_BUYINS.ensureFirstBuyin) window.OCPC_BUYINS.ensureFirstBuyin(player.full);
   }
 
   function addPlayer(name){
@@ -835,6 +839,12 @@
       TABLES.forEach(t=>{ if(store.dealers[t]===target.full) store.dealers[t] = ""; });
       saveStore(store);
       render();
+    },
+    getSeatedPlayers(){
+      return Object.values(store.players)
+        .filter(p=> p.status==="seated")
+        .map(p=> p.full)
+        .sort((a,b)=> a.localeCompare(b));
     }
   };
 
@@ -2021,15 +2031,234 @@
 })();
 </script>
 
+<style>
+  .view-buyins{
+    --bg:#15171D; --surface:#1E2028; --surface-2:#242733; --ink:#ECEDF0; --ink-dim:#8B8F9C;
+    --line:#2C2F3A; --cream:#ECEDF0; --accent:#DDAE57; --accent-ink:#2A1A08; --accent-2:#DDAE57;
+    --teal:#DDAE57; --good:#5FB98C; --good-bg:#16291F; --danger:#E2525F; --danger-bg:#3A1820;
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 14px 30px -16px rgba(0,0,0,.65);
+    --radius: 16px; --hero-grad: linear-gradient(165deg, #1E2028 0%, #15171D 60%, #0D0E12 100%);
+    margin:0; min-height:100vh; background-color:var(--bg);
+    background-image: radial-gradient(ellipse 1100px 700px at 50% -8%, #23262F 0%, var(--bg) 60%);
+    background-attachment:fixed; color:var(--ink);
+    font-family:"Libre Franklin", ui-sans-serif, system-ui, sans-serif;
+    font-size:16px; font-variant-numeric: tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  .view-buyins *{box-sizing:border-box;}
+  .view-buyins h1, .view-buyins h2, .view-buyins h3{ font-family:"Fraunces", Georgia, serif; font-weight:600; text-wrap:balance; }
+  .view-buyins button:focus-visible, .view-buyins input:focus-visible{ outline:2px solid var(--accent-2); outline-offset:2px; }
+  .view-buyins .ghost-btn.armed{ border-color:var(--danger); color:var(--danger); }
+
+  .buyins-layout{ padding:20px clamp(16px,4vw,36px) 0; display:flex; justify-content:center; }
+  .buyins-panel{ width:100%; max-width:720px; }
+
+  .buyin-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .buyin-name{ font-weight:600; font-size:16px; min-width:0; flex:1 1 120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .buyin-meta{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; flex:none; }
+  .buyin-count{ font-family:"IBM Plex Mono", ui-monospace, monospace; font-size:12.5px; color:var(--ink-dim); white-space:nowrap; }
+  .buyin-count b{ color:var(--ink); font-weight:700; font-size:14px; }
+  .buyin-next{ font-size:12px; color:var(--ink-dim); white-space:nowrap; text-align:right; }
+  .buyin-next b{ color:var(--good); font-family:"IBM Plex Mono", ui-monospace, monospace; font-size:14px; }
+  .buyin-undo-btn{ border:1px solid var(--line); background:transparent; color:var(--ink-dim); font:inherit; font-size:18px; line-height:1; width:34px; height:34px; border-radius:8px; cursor:pointer; flex:none; }
+  .buyin-undo-btn:hover:not(:disabled){ border-color:var(--danger); color:var(--danger); }
+  .buyin-undo-btn:disabled{ opacity:.3; cursor:not-allowed; }
+  .buyin-add-btn{ border:none; background:var(--teal); color:var(--accent-ink); font:inherit; font-weight:700; font-size:13px; padding:9px 14px; border-radius:9px; cursor:pointer; white-space:nowrap; flex:none; min-height:38px; }
+  .buyin-add-btn:hover{ filter:brightness(1.08); }
+  @media (max-width: 480px){
+    .buyin-row{ flex-direction:column; align-items:stretch; }
+    .buyin-name{ flex:none; width:100%; white-space:normal; }
+    .buyin-meta{ justify-content:space-between; }
+  }
+</style>
+
+<div class="view-buyins" id="view-buyins" hidden>
+<div class="app">
+  <div class="page-header">
+    <h1 class="page-label">Buy-Ins</h1>
+    <div class="tourney-header-bottom">
+      <div class="stat-row">
+        <div class="stat-pill"><b id="biStatPlayers">0</b><span>Players</span></div>
+        <div class="stat-pill"><b id="biStatCount">0</b><span>Total buy-ins</span></div>
+        <div class="stat-pill"><b id="biStatCollected">$0</b><span>Collected</span></div>
+      </div>
+      <div class="hero-actions">
+        <button class="ghost-btn" id="biResetBtn">Reset Buy-Ins</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="buyins-layout">
+    <section class="panel buyins-panel">
+      <div class="panel-head">
+        <h2>&#128176; Buy-In Tracker</h2>
+        <span class="count" id="biCount">0 players</span>
+      </div>
+      <p class="panel-sub">Tap <b>+ Buy-In</b> to log one for a player. Checking in counts as their first &mdash; the next two are $20, then it's back up to $40.</p>
+      <input type="text" class="roster-search" id="biSearch" placeholder="Search players&hellip;" autocomplete="off">
+      <div class="player-grid" id="biList"></div>
+      <div class="empty-active" id="biEmpty" hidden></div>
+    </section>
+  </div>
+</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const STORE_KEY = "pokerBuyins_v1";
+
+  function loadStore(){
+    let raw;
+    try{ raw = JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){ raw = null; }
+    if(!raw || !raw.counts) raw = { counts:{} };
+    return raw;
+  }
+  function saveStore(s){ localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+  function escapeHtml(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  // Buy-in price schedule: 1st buy-in (check-in) is the standard $40 entry,
+  // the next two rebuys are discounted to $20, then it's back to $40 for
+  // every rebuy after that.
+  function priceForBuyin(n){
+    if(n===2 || n===3) return 20;
+    return 40;
+  }
+
+  let store = loadStore();
+  let searchQuery = "";
+  let resetArmed = false;
+  let resetTimer = null;
+
+  function countFor(name){ return store.counts[name.toLowerCase()] || 0; }
+  function addBuyin(name){
+    const key = name.toLowerCase();
+    store.counts[key] = (store.counts[key]||0) + 1;
+    saveStore(store);
+    render();
+  }
+  function removeBuyin(name){
+    const key = name.toLowerCase();
+    if(!store.counts[key]) return;
+    store.counts[key] = Math.max(0, store.counts[key]-1);
+    if(store.counts[key]===0) delete store.counts[key];
+    saveStore(store);
+    render();
+  }
+
+  function resetResetButton(){
+    resetArmed = false;
+    const btn = document.getElementById("biResetBtn");
+    btn.textContent = "Reset Buy-Ins";
+    btn.classList.remove("armed");
+  }
+  function resetAllBuyins(){
+    const btn = document.getElementById("biResetBtn");
+    if(!resetArmed){
+      resetArmed = true;
+      btn.textContent = "Click again to confirm";
+      btn.classList.add("armed");
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(resetResetButton, 4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    store.counts = {};
+    resetResetButton();
+    saveStore(store);
+    render();
+  }
+
+  function rowHtml(name){
+    const n = countFor(name);
+    const next = priceForBuyin(n+1);
+    const esc = escapeHtml(name);
+    return `<div class="buyin-row">
+      <div class="buyin-name" title="${esc}">${esc}</div>
+      <div class="buyin-meta">
+        <span class="buyin-count"><b>${n}</b> buy-in${n===1?"":"s"}</span>
+        <span class="buyin-next">Next: <b>$${next}</b></span>
+        <button class="buyin-undo-btn" data-buyin-undo="${esc}" title="Undo last buy-in" ${n===0?"disabled":""}>&minus;</button>
+        <button class="buyin-add-btn" data-buyin-add="${esc}">+ Buy-In</button>
+      </div>
+    </div>`;
+  }
+
+  function render(){
+    const players = (window.OCPC_CHECKIN && window.OCPC_CHECKIN.getSeatedPlayers) ? window.OCPC_CHECKIN.getSeatedPlayers() : [];
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = players.filter(n=> n.toLowerCase().includes(q));
+
+    let totalBuyins = 0, totalCollected = 0;
+    players.forEach(name=>{
+      const n = countFor(name);
+      totalBuyins += n;
+      for(let i=1;i<=n;i++) totalCollected += priceForBuyin(i);
+    });
+
+    document.getElementById("biStatPlayers").textContent = players.length;
+    document.getElementById("biStatCount").textContent = totalBuyins;
+    document.getElementById("biStatCollected").textContent = "$" + totalCollected;
+    document.getElementById("biCount").textContent = players.length + (players.length===1 ? " player" : " players");
+
+    const list = document.getElementById("biList");
+    const empty = document.getElementById("biEmpty");
+    if(filtered.length===0){
+      list.innerHTML = "";
+      empty.hidden = false;
+      empty.textContent = players.length===0
+        ? "No one has checked in yet — players show up here once they check in."
+        : `No players match "${q}".`;
+    } else {
+      empty.hidden = true;
+      list.innerHTML = filtered.map(rowHtml).join("");
+    }
+  }
+
+  document.getElementById("biSearch").addEventListener("input", (e)=>{
+    searchQuery = e.target.value;
+    render();
+  });
+  document.getElementById("biResetBtn").addEventListener("click", resetAllBuyins);
+
+  document.addEventListener("click", (e)=>{
+    const addBtn = e.target.closest("[data-buyin-add]");
+    if(addBtn){ addBuyin(addBtn.dataset.buyinAdd); return; }
+    const undoBtn = e.target.closest("[data-buyin-undo]");
+    if(undoBtn){ removeBuyin(undoBtn.dataset.buyinUndo); return; }
+  });
+
+  // Exposed so the Check-In tab's script can register a player's first
+  // buy-in automatically the moment they check in.
+  window.OCPC_BUYINS = {
+    ensureFirstBuyin(fullName){
+      fullName = (fullName||"").trim();
+      if(!fullName) return;
+      const key = fullName.toLowerCase();
+      if(store.counts[key]) return;
+      store.counts[key] = 1;
+      saveStore(store);
+      render();
+    },
+    refresh(){ render(); }
+  };
+
+  render();
+})();
+</script>
+
 <script>
 (function(){
   const homeView = document.getElementById("view-home");
   const checkinView = document.getElementById("view-checkin");
   const tourneyView = document.getElementById("view-tourney");
+  const buyinsView = document.getElementById("view-buyins");
   const btnCheckin = document.getElementById("tab-btn-checkin");
   const btnTourney = document.getElementById("tab-btn-tourney");
+  const btnBuyins = document.getElementById("tab-btn-buyins");
   const homeBtnCheckin = document.getElementById("home-btn-checkin");
   const homeBtnTourney = document.getElementById("home-btn-tourney");
+  const homeBtnBuyins = document.getElementById("home-btn-buyins");
   const hamburgerBtn = document.getElementById("hamburger-btn");
   const drawer = document.getElementById("drawer");
   const drawerBackdrop = document.getElementById("drawer-backdrop");
@@ -2048,19 +2277,27 @@
     const isHome = name === "home";
     const isCheckin = name === "checkin";
     const isTourney = name === "tourney";
+    const isBuyins = name === "buyins";
     homeView.hidden = !isHome;
     checkinView.hidden = !isCheckin;
     tourneyView.hidden = !isTourney;
+    buyinsView.hidden = !isBuyins;
     hamburgerBtn.hidden = isHome;
     btnCheckin.classList.toggle("active", isCheckin);
     btnTourney.classList.toggle("active", isTourney);
+    btnBuyins.classList.toggle("active", isBuyins);
     closeDrawer();
+    // Buy-Ins reads the Check-In tab's live roster, so refresh it with
+    // the latest data whenever it becomes visible.
+    if(isBuyins && window.OCPC_BUYINS && window.OCPC_BUYINS.refresh) window.OCPC_BUYINS.refresh();
   }
 
   homeBtnCheckin.addEventListener("click", ()=> showScreen("checkin"));
   homeBtnTourney.addEventListener("click", ()=> showScreen("tourney"));
+  homeBtnBuyins.addEventListener("click", ()=> showScreen("buyins"));
   btnCheckin.addEventListener("click", ()=> showScreen("checkin"));
   btnTourney.addEventListener("click", ()=> showScreen("tourney"));
+  btnBuyins.addEventListener("click", ()=> showScreen("buyins"));
 
   hamburgerBtn.addEventListener("click", openDrawer);
   drawerBackdrop.addEventListener("click", closeDrawer);

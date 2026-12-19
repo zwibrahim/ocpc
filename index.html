@@ -98,7 +98,7 @@
     --paper:#15171D; --ink:#ECEDF0; --rail:#1E2028; --muted:#8B8F9C; --line:#2C2F3A;
     --gold:#DDAE57; --on-gold:#2A1A08; --cushion:#0D0E12; --on-white:#15161B;
     --tbl-red:#E2525F; --tbl-red-bg:#3A1820; --felt-red:#8C1F2C;
-    --tbl-green:#5FB98C; --tbl-green-bg:#16291F; --felt-green:#1C5E3E;
+    --tbl-black:#9BA1AC; --tbl-black-bg:#1C1D22; --felt-black:#2A2A2F;
     --tbl-blue:#74A8E0; --tbl-blue-bg:#16202E; --felt-blue:#1D4066;
 
     margin:0; min-height:100vh; color:var(--ink);
@@ -177,7 +177,7 @@
   .seat-toggle.waiting{ background:var(--gold); color:var(--on-gold); border-color:var(--gold); }
   .seat-toggle.waiting:disabled{ background:var(--line); color:var(--muted); border-color:var(--line); cursor:not-allowed; filter:none; }
   .seat-toggle.red{ background:var(--tbl-red-bg); color:var(--tbl-red); border-color:var(--tbl-red); }
-  .seat-toggle.green{ background:var(--tbl-green-bg); color:var(--tbl-green); border-color:var(--tbl-green); }
+  .seat-toggle.black{ background:var(--tbl-black-bg); color:var(--tbl-black); border-color:var(--tbl-black); }
   .seat-toggle.blue{ background:var(--tbl-blue-bg); color:var(--tbl-blue); border-color:var(--tbl-blue); }
 
   .row-actions{ display:flex; align-items:center; gap:10px; flex-shrink:0; }
@@ -189,24 +189,24 @@
   .table-panel{ width:510px; max-width:100%; border-radius:20px; border:1px solid var(--line); background:var(--rail); overflow:hidden; }
   .table-head{ padding:16px 22px; font-family:"Fraunces", serif; font-weight:600; font-size:1.3rem; }
   .table-head.red{ background:var(--tbl-red); color:#fff; }
-  .table-head.green{ background:var(--tbl-green); color:#fff; }
+  .table-head.black{ background:var(--tbl-black); color:#fff; }
   .table-head.blue{ background:var(--tbl-blue); color:#fff; }
 
   .oval-wrap{ position:relative; width:510px; max-width:100%; height:357px; margin:0 auto; }
   .oval-cushion{ position:absolute; left:50%; top:50%; width:311px; height:209px; transform:translate(-50%,-50%); border-radius:50%; background:var(--cushion); }
   .oval-felt{ position:absolute; left:50%; top:50%; width:262px; height:162px; transform:translate(-50%,-50%); border-radius:50%; box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); }
   .oval-felt.red{ background:var(--felt-red); }
-  .oval-felt.green{ background:var(--felt-green); }
+  .oval-felt.black{ background:var(--felt-black); }
   .oval-felt.blue{ background:var(--felt-blue); }
   .oval-felt .felt-label{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,.4); font-family:"Fraunces",serif; font-weight:600; font-size:0.92rem; letter-spacing:.08em; text-transform:uppercase; }
 
   .seat-pin{ position:absolute; transform:translate(-50%,-50%); width:95px; height:58px; background:var(--rail); border:2px solid var(--line); border-radius:10px; padding:6px 7px; text-align:center; line-height:1.25; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
   .seat-pin.red{ border-color:var(--tbl-red); }
-  .seat-pin.green{ border-color:var(--tbl-green); }
+  .seat-pin.black{ border-color:var(--tbl-black); }
   .seat-pin.blue{ border-color:var(--tbl-blue); }
   .seat-pin .num{ font-size:0.68rem; color:var(--muted); }
   .seat-pin.red .num{ color:var(--tbl-red); }
-  .seat-pin.green .num{ color:var(--tbl-green); }
+  .seat-pin.black .num{ color:var(--tbl-black); }
   .seat-pin.blue .num{ color:var(--tbl-blue); }
   .seat-pin .occ{ font-size:0.88rem; font-weight:700; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .seat-pin.open .occ{ color:var(--muted); font-weight:500; font-style:italic; }
@@ -215,7 +215,7 @@
   .seat-pin.filled{ background:#F7F1E4; }
   .seat-pin.filled .occ{ color:var(--on-white); }
   .seat-pin.filled.red .num{ color:var(--felt-red); }
-  .seat-pin.filled.green .num{ color:var(--felt-green); }
+  .seat-pin.filled.black .num{ color:var(--felt-black); }
   .seat-pin.filled.blue .num{ color:var(--felt-blue); }
   .seat-pin.dealer{ border-color:var(--gold); }
   .seat-pin.dealer .num{ color:var(--gold); }
@@ -338,7 +338,7 @@
 <script>
 (function(){
   const STORE_KEY = "pokerCheckin_v2";
-  const TABLES = ["red","green","blue"];
+  const TABLES = ["red","black","blue"];
   const SEATS = [2,3,4,5,6,7,8,9,10];
   const CAPACITY = TABLES.length * SEATS.length;
 
@@ -364,7 +364,12 @@
       raw = { players:{} };
     }
     if(!raw.removedIds) raw.removedIds = [];
-    if(!raw.dealers) raw.dealers = { red:"", green:"", blue:"" };
+    if(!raw.dealers) raw.dealers = { red:"", black:"", blue:"" };
+    if(raw.dealers.green!==undefined){
+      if(raw.dealers.green && !raw.dealers.black) raw.dealers.black = raw.dealers.green;
+      delete raw.dealers.green;
+    }
+    Object.values(raw.players).forEach(p=>{ if(p.table==="green") p.table = "black"; });
     SEED.forEach(seed=>{
       if(!raw.players[seed.id] && !raw.removedIds.includes(seed.id)){
         raw.players[seed.id] = { ...seed, status:"waiting", table:null, seat:null, ts:null };
@@ -466,7 +471,7 @@
       p.seat = null;
       p.ts = null;
     });
-    store.dealers = { red:"", green:"", blue:"" };
+    store.dealers = { red:"", black:"", blue:"" };
     resetResetButton();
     saveStore(store);
     hideShuffleOverlay();
@@ -577,7 +582,7 @@
     document.getElementById("counts-row").innerHTML = `
       <span><span class="mono big">${checkedIn}</span> of <span class="mono">${total}</span> checked in</span>
       <span><span class="dot" style="background:var(--tbl-red)"></span>Red: <span class="mono">${tableOpenCount("red")}</span> open</span>
-      <span><span class="dot" style="background:var(--tbl-green)"></span>Green: <span class="mono">${tableOpenCount("green")}</span> open</span>
+      <span><span class="dot" style="background:var(--tbl-black)"></span>Black: <span class="mono">${tableOpenCount("black")}</span> open</span>
       <span><span class="dot" style="background:var(--tbl-blue)"></span>Blue: <span class="mono">${tableOpenCount("blue")}</span> open</span>
     `;
 
